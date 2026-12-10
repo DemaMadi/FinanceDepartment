@@ -1,0 +1,9 @@
+pages.settings=async()=>{const r=await Tax.rates(),h=(await DB.all('rate_history')).sort((a,b)=>a.changed_at<b.changed_at?1:-1);
+  $v.innerHTML=`<h1>الإعدادات والنسخ الاحتياطي</h1><div class="panel"><h2>نسب الضريبة</h2><p class="sub">التغيير يسري على التخمينات الجديدة فقط؛ التخمينات السابقة تحتفظ بنسبها.</p>
+  <label>ضريبة الأملاك % <input id="rp" type="number" step="0.01" value="${r.property_tax_rate*100}"></label> <label>ضريبة المعارف % <input id="re" type="number" step="0.01" value="${r.education_tax_rate*100}"></label>
+  <label>اسم الموظف <input id="ru"></label> <button class="btn" id="rs">حفظ النسب</button>
+  <table><tr><th>التاريخ</th><th>النسبة</th><th>من</th><th>إلى</th><th>الموظف</th></tr>${h.map(x=>`<tr><td>${x.changed_at.slice(0,16)}</td><td>${x.key==='property_tax_rate'?'أملاك':'معارف'}</td><td>${x.old*100}%</td><td>${x.new*100}%</td><td>${esc(x.user)}</td></tr>`).join('')}</table></div><br>
+  <div class="panel"><h2>النسخ الاحتياطي</h2><p class="sub">ملف JSON يحتوي كل البيانات. الاستعادة تضيف السجلات الناقصة فقط.</p><button class="btn" id="be">تصدير نسخة احتياطية</button> <label>استعادة <input type="file" id="bi" accept=".json"></label><p id="bo"></p></div>`;
+  rs.onclick=async()=>{if(!ru.value.trim()){alert('اكتب اسم الموظف');return;}for(const[k,el]of[['property_tax_rate',rp],['education_tax_rate',re]]){const v=+el.value/100;if(v!==r[k])await Tax.setRate(k,v,ru.value.trim());}pages.settings();};
+  be.onclick=async()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(await DB.exportBackup())],{type:'application/json'}));a.download=`salfit_tax_backup_${new Date().toISOString().slice(0,10)}.json`;a.click();};
+  bi.onchange=async()=>{const d=JSON.parse(await bi.files[0].text()).data;let n=0;for(const s in d)if(STORES[s])n+=await DB.addNew(s,d[s]);bo.textContent=`أُضيف ${fmt(n)} سجلاً.`;};};
